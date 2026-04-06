@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Precificador NF-e</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --ink: #141820;
+    --paper: #f7f3ec;
+    --paper2: #ede8df;
+    --navy: #1c2b4a;
+    --amber: #b8732a;
+    --amber-light: #e8a855;
+    --green: #2d6a4f;
+    --red: #8b2635;
+    --border: #d4cdc2;
+    --muted: #6b6560;
+    --white: #ffffff;
+    --shadow: 0 2px 12px rgba(20,24,32,0.10);
+    --radius: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--navy);
+    color: var(--paper);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.25);
+  }
+  header .logo-icon {
+    font-size: 28px;
+    line-height: 1;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--paper);
+  }
+  header h1 span {
+    color: var(--amber-light);
+  }
+  header .subtitle {
+    font-size: 12px;
+    color: #8fa0c0;
+    font-weight: 300;
+    margin-left: auto;
+  }
+
+  /* ── LAYOUT ── */
+  .main-wrap {
+    display: flex;
+    gap: 0;
+    min-height: calc(100vh - 62px);
+  }
+
+  .content-area {
+    flex: 1;
+    padding: 28px 32px;
+    overflow-x: auto;
+    min-width: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 300px;
+    min-width: 300px;
+    background: var(--white);
+    border-left: 1px solid var(--border);
+    padding: 24px 20px;
+    overflow-y: auto;
+    max-height: calc(100vh - 62px);
+    position: sticky;
+    top: 0;
+  }
+  .sidebar h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    color: var(--navy);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--amber);
+  }
+  .margin-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .margin-tab {
+    flex: 1;
+    padding: 6px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: var(--paper);
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 4px;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .margin-tab.active {
+    background: var(--navy);
+    color: var(--white);
+    border-color: var(--navy);
+  }
+  .margin-group {
+    margin-bottom: 14px;
+  }
+  .margin-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+    margin-bottom: 6px;
+  }
+  .margin-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .margin-row:hover { background: var(--paper2); }
+  .margin-row .desc { color: var(--ink); flex: 1; padding-right: 8px; }
+  .margin-row .pct {
+    font-weight: 600;
+    color: var(--navy);
+    white-space: nowrap;
+    background: var(--paper2);
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+  .margin-row .pct.psv { color: var(--red); }
+  .sidebar-note {
+    font-size: 11px;
+    color: var(--muted);
+    background: #fff8ee;
+    border-left: 3px solid var(--amber);
+    padding: 8px 10px;
+    border-radius: 0 4px 4px 0;
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+
+  /* ── UPLOAD ZONE ── */
+  #upload-zone {
+    border: 2.5px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--white);
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 24px;
+  }
+  #upload-zone:hover, #upload-zone.drag-over {
+    border-color: var(--amber);
+    background: #fdf8f2;
+  }
+  #upload-zone .upload-icon { font-size: 40px; margin-bottom: 12px; }
+  #upload-zone h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  #upload-zone p { color: var(--muted); font-size: 13px; }
+  #upload-zone input[type=file] { display: none; }
+
+  /* ── CONTROLS BAR ── */
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow);
+  }
+  .controls-bar label {
+    font-weight: 500;
+    color: var(--navy);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .controls-bar .nf-info {
+    font-size: 12px;
+    color: var(--muted);
+    margin-right: auto;
+  }
+  .controls-bar .nf-info strong { color: var(--navy); }
+  .input-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .input-group label { font-size: 13px; font-weight: 500; color: var(--navy); }
+  input[type=number].ctrl-input {
+    width: 72px;
+    padding: 7px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 5px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--paper);
+    text-align: center;
+    transition: border-color 0.15s;
+  }
+  input[type=number].ctrl-input:focus {
+    outline: none;
+    border-color: var(--amber);
+    background: var(--white);
+  }
+  .btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 5px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-apply {
+    background: var(--navy);
+    color: var(--white);
+  }
+  .btn-apply:hover { background: #263d6e; }
+  .btn-export {
+    background: var(--green);
+    color: var(--white);
+  }
+  .btn-export:hover { background: #235a42; }
+  .btn-reset {
+    background: var(--paper2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-reset:hover { background: var(--border); }
+
+  /* ── SUMMARY ROW ── */
+  .summary-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .summary-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    min-width: 160px;
+    box-shadow: var(--shadow);
+  }
+  .summary-card .sc-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .summary-card .sc-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .summary-card .sc-value.green { color: var(--green); }
+  .summary-card .sc-value.amber { color: var(--amber); }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead tr {
+    background: var(--navy);
+    color: var(--paper);
+  }
+  thead th {
+    padding: 11px 10px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  thead th:first-child { padding-left: 16px; border-radius: 7px 0 0 0; }
+  thead th:last-child { padding-right: 16px; border-radius: 0 7px 0 0; }
+  
+  tbody tr {
+    border-bottom: 1px solid var(--paper2);
+    transition: background 0.1s;
+  }
+  tbody tr:hover { background: #fdf9f4; }
+  tbody tr:last-child { border-bottom: none; }
+  
+  tbody td {
+    padding: 10px 10px;
+    vertical-align: middle;
+  }
+  tbody td:first-child { padding-left: 16px; }
+  tbody td:last-child { padding-right: 16px; }
+
+  .td-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .td-center { text-align: center; }
+  
+  .badge-normal {
+    display: inline-block;
+    background: #e8f4ee;
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge-st {
+    display: inline-block;
+    background: #fff0e0;
+    color: var(--amber);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  input.td-edit {
+    width: 70px;
+    padding: 5px 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--paper);
+    text-align: right;
+    transition: border-color 0.15s;
+  }
+  input.td-edit:focus {
+    outline: none;
+    border-color: var(--amber);
+    background: var(--white);
+  }
+  input.td-edit.price-final {
+    width: 90px;
+    font-weight: 600;
+    color: var(--navy);
+    background: #f0f6ff;
+    border-color: #aac0e0;
+  }
+  input.td-edit.price-final:focus {
+    border-color: var(--navy);
+    background: var(--white);
+  }
+
+  .calc-price {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .rounded-price {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--amber);
+  }
+
+  .desc-cell { max-width: 200px; }
+  .desc-cell .prod-name { font-weight: 500; color: var(--ink); }
+  .desc-cell .prod-isbn { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* ── EMPTY STATE ── */
+  #empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--muted);
+  }
+  #empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  #empty-state h3 { font-family: 'Playfair Display', serif; color: var(--navy); margin-bottom: 6px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--navy);
+    color: var(--white);
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 1000;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── RESPONSIVE TWEAKS ── */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .content-area { padding: 16px; }
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--paper); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">📖</div>
+  <h1>Precificador <span>NF-e</span></h1>
+  <div class="subtitle">Leitura Plaza Niterói · Precificação por Margem de Contribuição</div>
+</header>
+
+<div class="main-wrap">
+
+  <!-- ── MAIN CONTENT ── -->
+  <div class="content-area">
+
+    <!-- UPLOAD ZONE -->
+    <div id="upload-zone" onclick="document.getElementById('xml-input').click()">
+      <input type="file" id="xml-input" accept=".xml">
+      <div class="upload-icon">📄</div>
+      <h2>Carregar NF-e XML</h2>
+      <p>Clique ou arraste o arquivo XML da nota fiscal aqui</p>
+    </div>
+
+    <!-- CONTROLS BAR (hidden until file loaded) -->
+    <div class="controls-bar" id="controls-bar" style="display:none">
+      <div class="nf-info" id="nf-info"></div>
+      <div class="input-group">
+        <label>Arredondamento</label>
+        <select id="round-mode" class="ctrl-input" style="width:auto;text-align:left;padding:7px 10px" onchange="onRoundModeChange()">
+          <option value="90">Padrão (,90)</option>
+          <option value="4990">X4,90 / X9,90</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Margem global %</label>
+        <input type="number" class="ctrl-input" id="global-margin" value="30" min="1" max="99" step="1">
+        <button class="btn btn-apply" onclick="applyGlobalMargin()">▶ Aplicar a todos</button>
+      </div>
+      <button class="btn btn-export" onclick="exportXLS()">⬇ Exportar XLS</button>
+      <button class="btn btn-reset" onclick="resetAll()">↩ Nova NF-e</button>
+    </div>
+
+    <!-- SUMMARY CARDS (hidden until file loaded) -->
+    <div class="summary-row" id="summary-row" style="display:none">
+      <div class="summary-card">
+        <div class="sc-label">Itens na nota</div>
+        <div class="sc-value" id="sum-itens">—</div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-label">Total NF-e</div>
+        <div class="sc-value amber" id="sum-total">—</div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-label">Frete %</div>
+        <div class="sc-value" id="sum-frete">—</div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-label">Regime fiscal</div>
+        <div class="sc-value" id="sum-regime">—</div>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div id="table-container">
+      <div id="empty-state">
+        <div class="empty-icon">🏷️</div>
+        <h3>Nenhuma nota carregada</h3>
+        <p>Faça o upload de um XML NF-e para iniciar a precificação</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── SIDEBAR: TABELA DE MARGENS ── -->
+  <aside class="sidebar">
+    <h3>📊 Margens Recomendadas</h3>
+
+    <div class="margin-tabs">
+      <button class="margin-tab active" onclick="switchTab(this,'normal')">ICMS Normal</button>
+      <button class="margin-tab" onclick="switchTab(this,'st')">ICMS ST</button>
+    </div>
+
+    <!-- ICMS NORMAL -->
+    <div id="tab-normal">
+
+      <div class="margin-group">
+        <div class="margin-group-title">Papelaria</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Valor Un. menor de R$50,00</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(25,'NORMAL')"><span class="desc">Valor Un. maior de R$50,00</span><span class="pct">25%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(35,'NORMAL')"><span class="desc">Cadernos até R$5,00</span><span class="pct">35%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Cadernos acima de R$5,00</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(25,'NORMAL')"><span class="desc">Cadernos licença (caros)</span><span class="pct">25%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(15,'NORMAL')"><span class="desc">Papel sulfite 500 folhas</span><span class="pct">15%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Faber, Pilot, Pentel, Stabilo…</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(25,'NORMAL')"><span class="desc">Faber Lapis 12/24 linha vermelha</span><span class="pct">25%</span></div>
+      </div>
+
+      <div class="margin-group">
+        <div class="margin-group-title">Mochilas</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(35,'NORMAL')"><span class="desc">C/ roda até R$65</span><span class="pct">35%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">C/ roda até R$110</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(25,'NORMAL')"><span class="desc">C/ roda acima de R$110</span><span class="pct">25%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(35,'NORMAL')"><span class="desc">Costas até R$55</span><span class="pct">35%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Costas até R$80</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(25,'NORMAL')"><span class="desc">Costas acima de R$80</span><span class="pct">25%</span></div>
+      </div>
+
+      <div class="margin-group">
+        <div class="margin-group-title">Presentes &amp; Brinquedos</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(35,'NORMAL')"><span class="desc">Presentes Vlr Un. &lt; R$40</span><span class="pct">35%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Presentes Vlr Un. &gt; R$40</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Agendas</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Brinquedos e Pelúcias</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(25,'NORMAL')"><span class="desc">DTC, Grow, Estrela</span><span class="pct">25%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(20,'NORMAL')"><span class="desc">Hasbro, Lego, Candide, War…</span><span class="pct">20%</span></div>
+      </div>
+
+      <div class="margin-group">
+        <div class="margin-group-title">Informática</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(35,'NORMAL')"><span class="desc">Cabos</span><span class="pct">35%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Vlr Un. menor de R$100</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(25,'NORMAL')"><span class="desc">Vlr Un. maior de R$100</span><span class="pct">25%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(20,'NORMAL')"><span class="desc">Eletrônicos, HD, Pen Drive &gt; R$300</span><span class="pct">20%</span></div>
+      </div>
+
+      <div class="margin-group">
+        <div class="margin-group-title">Games</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(25,'NORMAL')"><span class="desc">Catálogo</span><span class="pct">25%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(20,'NORMAL')"><span class="desc">Lançamento</span><span class="pct">20%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(20,'NORMAL')"><span class="desc">Jogos Catálogo</span><span class="pct">20%</span></div>
+        <div class="margin-row"><span class="desc">Jogos Lançamento (comissão)</span><span class="pct psv">PSV</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Cards (Pokémon)</span><span class="pct">30%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(30,'NORMAL')"><span class="desc">Acessório/Miniatura &lt; R$100</span><span class="pct">30%</span></div>
+      </div>
+    </div>
+
+    <!-- ICMS ST -->
+    <div id="tab-st" style="display:none">
+
+      <div class="margin-group">
+        <div class="margin-group-title">Papelaria</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">Valor Un. menor de R$50,00</span><span class="pct">33%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(28,'ST')"><span class="desc">Valor Un. maior de R$50,00</span><span class="pct">28%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(38,'ST')"><span class="desc">Cadernos até R$5,00</span><span class="pct">38%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">Cadernos acima de R$5,00</span><span class="pct">33%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(28,'ST')"><span class="desc">Cadernos licença (caros)</span><span class="pct">28%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(18,'ST')"><span class="desc">Papel sulfite 500 folhas</span><span class="pct">18%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">Faber, Pilot, Pentel, Stabilo…</span><span class="pct">33%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(28,'ST')"><span class="desc">Faber Lapis 12/24 linha vermelha</span><span class="pct">28%</span></div>
+      </div>
+
+      <div class="margin-group">
+        <div class="margin-group-title">Mochilas</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(38,'ST')"><span class="desc">C/ roda até R$65</span><span class="pct">38%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">C/ roda até R$110</span><span class="pct">33%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(28,'ST')"><span class="desc">C/ roda acima de R$110</span><span class="pct">28%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(38,'ST')"><span class="desc">Costas até R$55</span><span class="pct">38%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">Costas até R$80</span><span class="pct">33%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(28,'ST')"><span class="desc">Costas acima de R$80</span><span class="pct">28%</span></div>
+      </div>
+
+      <div class="margin-group">
+        <div class="margin-group-title">Presentes</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(38,'ST')"><span class="desc">Vlr Un. menor de R$40</span><span class="pct">38%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">Vlr Un. maior de R$40</span><span class="pct">33%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">Agendas</span><span class="pct">33%</span></div>
+      </div>
+
+      <div class="margin-group">
+        <div class="margin-group-title">Informática</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(38,'ST')"><span class="desc">Cabos</span><span class="pct">38%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">Vlr Un. menor de R$100</span><span class="pct">33%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(28,'ST')"><span class="desc">Vlr Un. maior de R$100</span><span class="pct">28%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(23,'ST')"><span class="desc">Eletrônicos, HD, Pen Drive &gt; R$300</span><span class="pct">23%</span></div>
+      </div>
+
+      <div class="margin-group">
+        <div class="margin-group-title">Games</div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(33,'ST')"><span class="desc">Acessório/Miniatura &lt; R$100</span><span class="pct">33%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(28,'ST')"><span class="desc">Acessório/Miniatura &gt; R$100</span><span class="pct">28%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(23,'ST')"><span class="desc">Acessórios de games originais</span><span class="pct">23%</span></div>
+        <div class="margin-row" onclick="setGlobalFromSidebar(23,'ST')"><span class="desc">Boardgames</span><span class="pct">23%</span></div>
+      </div>
+
+      <div class="sidebar-note">⚠️ Para itens comprados como <strong>saldo</strong>, usar MC no mínimo <strong>10% maior</strong> que o indicado.</div>
+    </div>
+
+  </aside>
+</div>
+
+<!-- ── HELP SECTION ── -->
+<div style="background:#fff;border-top:1px solid #d4cdc2;padding:28px 40px 32px;font-family:'DM Sans',sans-serif;font-size:13px;color:#4a4540;line-height:1.7">
+  <div style="max-width:860px">
+    <h2 style="font-family:'Playfair Display',serif;font-size:17px;color:#1c2b4a;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #b8732a">
+      ℹ️ Como usar o Precificador NF-e
+    </h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px 40px">
+      <div>
+        <p style="font-weight:600;color:#1c2b4a;margin-bottom:4px">1. Carregue a NF-e</p>
+        <p>Clique na área de upload ou arraste o arquivo <strong>XML da Nota Fiscal</strong> diretamente para a tela. O arquivo não precisa ser editado — a ferramenta lê os dados automaticamente.</p>
+      </div>
+      <div>
+        <p style="font-weight:600;color:#1c2b4a;margin-bottom:4px">2. Confira os dados extraídos</p>
+        <p>ISBN, descrição, valor unitário, IPI, frete e regime fiscal (ICMS Normal ou ST) são preenchidos automaticamente a partir da nota. A margem padrão é <strong>30%</strong> para todos os itens.</p>
+      </div>
+      <div>
+        <p style="font-weight:600;color:#1c2b4a;margin-bottom:4px">3. Edite o que for necessário</p>
+        <p>Os únicos campos editáveis são <strong>Qtd por Caixa</strong> (quando o custo na nota é por embalagem), <strong>Margem %</strong> e <strong>Preço Final</strong>. Confirme com Enter ou clicando fora do campo.</p>
+      </div>
+      <div>
+        <p style="font-weight:600;color:#1c2b4a;margin-bottom:4px">4. Use o painel lateral</p>
+        <p>Clique em qualquer margem recomendada para aplicá-la ao regime correto (Normal ou ST). Em notas mistas, cada aba aplica a margem somente nos itens do regime correspondente.</p>
+      </div>
+      <div>
+        <p style="font-weight:600;color:#1c2b4a;margin-bottom:4px">5. Arredondamento</p>
+        <p>Escolha o modo <strong>Padrão (,90)</strong> para sempre terminar em ,90, ou <strong>X4,90 / X9,90</strong> para preços mais limpos em itens de maior valor. Valores que já estiverem no formato correto não são alterados.</p>
+      </div>
+      <div>
+        <p style="font-weight:600;color:#1c2b4a;margin-bottom:4px">6. Exporte o resultado</p>
+        <p>Clique em <strong>⬇ Exportar XLS</strong> para baixar a planilha com ordem, ISBN, descrição, qtd por caixa, margem % e preço final — pronta para uso no Nérus ou conferência.</p>
+      </div>
+    </div>
+    <p style="margin-top:18px;padding:10px 14px;background:#fdf8f2;border-left:3px solid #b8732a;border-radius:0 4px 4px 0;color:#6b6560">
+      ⚠️ <strong>A NF-e XML não precisa ser editada.</strong> Faça o upload do arquivo exatamente como recebido do fornecedor ou do e-mail fiscal.
+    </p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════
+let nfItems = [];
+let fretePercent = 0;
+let stPercent = 0;
+
+// ════════════════════════════════════════════════
+// UPLOAD
+// ════════════════════════════════════════════════
+const uploadZone = document.getElementById('upload-zone');
+const xmlInput   = document.getElementById('xml-input');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+xmlInput.addEventListener('change', e => {
+  if (e.target.files[0]) processFile(e.target.files[0]);
+});
+
+function processFile(file) {
+  if (!file.name.toLowerCase().endsWith('.xml')) {
+    showToast('❌ Arquivo deve ser um XML NF-e');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => parseNFe(e.target.result, file.name);
+  reader.readAsText(file);
+}
+
+// ════════════════════════════════════════════════
+// XML HELPERS
+// ════════════════════════════════════════════════
+function gEl(parent, tag) {
+  let els = parent.getElementsByTagName(tag);
+  if (els.length) return els[0];
+  return null;
+}
+function gVal(parent, tag, def = '0') {
+  const el = gEl(parent, tag);
+  return el ? el.textContent.trim() : def;
+}
+function gFloat(parent, tag, def = 0) {
+  return parseFloat(gVal(parent, tag, String(def))) || def;
+}
+
+// ════════════════════════════════════════════════
+// PARSE NF-e
+// ════════════════════════════════════════════════
+function parseNFe(xml, filename) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xml, 'application/xml');
+  
+  const parseErr = doc.querySelector('parsererror');
+  if (parseErr) { showToast('❌ XML inválido'); return; }
+
+  // Note info
+  const ide   = gEl(doc, 'ide');
+  const emit  = gEl(doc, 'emit');
+  const dest  = gEl(doc, 'dest');
+  const nNF   = ide ? gVal(ide, 'nNF', '?') : '?';
+  const dhEmi = ide ? gVal(ide, 'dhEmi', '') : '';
+  const emitName = emit ? gVal(emit, 'xFant', gVal(emit, 'xNome', '')) : '';
+
+  // All <det> items
+  const detEls = doc.getElementsByTagName('det');
+
+  // ── pass 1: totals for frete% and ST%
+  let totalProd = 0, totalFrete = 0;
+  let totalSTProd = 0, totalSTVal = 0;
+
+  const rawItems = [];
+  for (const det of detEls) {
+    const prod   = gEl(det, 'prod');
+    const imp    = gEl(det, 'imposto');
+    const icmsEl = imp ? gEl(imp, 'ICMS') : null;
+
+    const vProd  = gFloat(prod, 'vProd');
+    const vFrete = gFloat(prod, 'vFrete');
+
+    totalProd  += vProd;
+    totalFrete += vFrete;
+
+    // detect ICMS type
+    const icmsType = detectICMSType(icmsEl);
+    
+    // get ST value if applicable
+    let vST = 0;
+    if (icmsType === 'ST' && icmsEl) {
+      // try various ST elements
+      ['ICMSSN201','ICMSSN202','ICMSSN203','ICMSSN500','ICMSSNOutr','ICMS10','ICMS30','ICMS60','ICMS70','ICMS90'].forEach(tag => {
+        const el = gEl(icmsEl, tag);
+        if (el) vST = Math.max(vST, gFloat(el, 'vICMSST'));
+      });
+      totalSTProd += vProd;
+      totalSTVal  += vST;
+    }
+
+    rawItems.push({ det, prod, imp, icmsEl, icmsType, vProd, vFrete, vST });
+  }
+
+  fretePercent = totalProd > 0 ? totalFrete / totalProd : 0;
+  stPercent    = totalSTProd > 0 ? totalSTVal / totalSTProd : 0;
+
+  // ── pass 2: build items
+  nfItems = [];
+  for (const r of rawItems) {
+    const { det, prod, imp, icmsEl, icmsType, vProd, vFrete } = r;
+
+    const nItem   = det.getAttribute('nItem') || '?';
+    const cEAN    = gVal(prod, 'cEAN', '');
+    const xProd   = gVal(prod, 'xProd', '');
+    const qCom    = gFloat(prod, 'qCom', 1);
+    const vUnCom  = gFloat(prod, 'vUnCom');
+
+    // IPI
+    let ipiPct = 0;
+    const ipiEl = imp ? gEl(imp, 'IPI') : null;
+    if (ipiEl) ipiPct = gFloat(ipiEl, 'pIPI') / 100;
+
+    // ICMS credit (Normal)
+    let credICMS = 0;
+    if (icmsType === 'NORMAL' && icmsEl) {
+      ['ICMSSN101','ICMSSN201'].forEach(tag => {
+        const el = gEl(icmsEl, tag);
+        if (el) credICMS = Math.max(credICMS, gFloat(el, 'pCredSN') / 100);
+      });
+      // regime normal CST
+      ['ICMS00','ICMS20','ICMS51','ICMS90'].forEach(tag => {
+        const el = gEl(icmsEl, tag);
+        if (el) {
+          const pICMS = gFloat(el, 'pICMS') / 100;
+          if (pICMS > 0) credICMS = Math.max(credICMS, pICMS);
+        }
+      });
+    }
+
+    nfItems.push({
+      nItem,
+      cEAN,
+      xProd,
+      qCom,
+      vUnCom,
+      ipiPct,
+      icmsType,
+      credICMS,
+      qtdCaixa: 1,        // editable, default 1
+      margem: 0.30,       // editable, default 30%
+      precoFinal: null,   // editable, set after calc
+    });
+  }
+
+  // Update UI
+  const dateStr = dhEmi ? dhEmi.substring(0,10).split('-').reverse().join('/') : '';
+  document.getElementById('nf-info').innerHTML =
+    `<strong>NF-e ${nNF}</strong> &nbsp;·&nbsp; ${dateStr} &nbsp;·&nbsp; ${emitName}`;
+
+  document.getElementById('sum-itens').textContent = nfItems.length;
+  document.getElementById('sum-total').textContent = 'R$ ' + totalProd.toFixed(2).replace('.',',');
+  document.getElementById('sum-frete').textContent = (fretePercent * 100).toFixed(2).replace('.',',') + '%';
+  
+  const hasNormal = nfItems.some(i => i.icmsType === 'NORMAL');
+  const hasST     = nfItems.some(i => i.icmsType === 'ST');
+  document.getElementById('sum-regime').textContent =
+    hasNormal && hasST ? 'Misto' : hasNormal ? 'Normal' : 'ST';
+
+  document.getElementById('controls-bar').style.display = 'flex';
+  document.getElementById('summary-row').style.display  = 'flex';
+  uploadZone.style.display = 'none';
+
+  renderTable();
+  showToast(`✅ ${nfItems.length} itens carregados`);
+}
+
+// ════════════════════════════════════════════════
+// ICMS TYPE DETECTION
+// ════════════════════════════════════════════════
+function detectICMSType(icmsEl) {
+  if (!icmsEl) return 'NORMAL';
+  const stTags = ['ICMSSN201','ICMSSN202','ICMSSN203','ICMSSN500','ICMSSNOutr',
+                  'ICMS10','ICMS30','ICMS60','ICMS70'];
+  for (const tag of stTags) {
+    if (gEl(icmsEl, tag)) {
+      // ICMSSNOutr and ICMS90 can be either, check CSOSN/CST
+      if (tag === 'ICMSSNOutr' || tag === 'ICMS90') {
+        const csosn = gVal(icmsEl, 'CSOSN', '');
+        const cst   = gVal(icmsEl, 'CST', '');
+        if (['201','202','203','500'].includes(csosn)) return 'ST';
+        if (['10','30','60','70'].includes(cst)) return 'ST';
+        return 'NORMAL';
+      }
+      return 'ST';
+    }
+  }
+  return 'NORMAL';
+}
+
+// ════════════════════════════════════════════════
+// PRICING FORMULA
+// ════════════════════════════════════════════════
+function calcPrice(item) {
+  const custo  = item.vUnCom / item.qtdCaixa;
+  const frete  = fretePercent;
+  const ipi    = item.ipiPct;
+  const margem = item.margem;
+
+  let preco;
+  if (item.icmsType === 'NORMAL') {
+    const cred = item.credICMS;
+    const denom = 1 - 0.265 - 0.055 - margem;
+    if (denom <= 0) return null;
+    preco = custo * (1 + ipi + frete - cred) / denom;
+  } else {
+    // ST
+    const stPct = stPercent;
+    const denom = 1 - 0.065 - 0.055 - margem;
+    if (denom <= 0) return null;
+    preco = custo * (1 + ipi + frete + stPct) / denom;
+  }
+  return preco;
+}
+
+let roundMode = '90'; // '90' or '4990'
+
+function onRoundModeChange() {
+  roundMode = document.getElementById('round-mode').value;
+  renderTable();
+}
+
+function roundTo90(price) {
+  if (!price || isNaN(price)) return null;
+  const p = Math.round(price * 100) / 100;
+  const intPart = Math.floor(p);
+  const frac = Math.round((p - intPart) * 100);
+  if (frac === 90) return p;
+  if (frac < 90)   return intPart + 0.90;
+  return intPart + 1 + 0.90;
+}
+
+function roundTo4990(price) {
+  if (!price || isNaN(price)) return null;
+  const p = Math.round(price * 100) / 100;
+  const intPart = Math.floor(p);
+  const frac = Math.round((p - intPart) * 100);
+  const mod  = intPart % 10;
+  if (frac === 90 && (mod === 4 || mod === 9)) return p;
+  let base = (mod <= 4) ? intPart - mod + 4 : intPart - mod + 9;
+  if (base + 0.90 > p - 0.001) return base + 0.90;
+  return base + 5 + 0.90;
+}
+
+function applyRounding(price) {
+  return roundMode === '4990' ? roundTo4990(price) : roundTo90(price);
+}
+
+function fmtBRL(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  return 'R$ ' + v.toFixed(2).replace('.',',');
+}
+
+// ════════════════════════════════════════════════
+// RENDER TABLE
+// ════════════════════════════════════════════════
+function renderTable() {
+  const container = document.getElementById('table-container');
+
+  const rows = nfItems.map((item, idx) => {
+    const preco   = calcPrice(item);
+    const rounded = applyRounding(preco);
+    if (rounded !== null) item.precoFinal = rounded;
+
+    const badgeHtml = item.icmsType === 'ST'
+      ? `<span class="badge-st">ICMS ST</span>`
+      : `<span class="badge-normal">Normal</span>`;
+
+    const custoUnt = item.vUnCom / item.qtdCaixa;
+
+    return `<tr>
+      <td class="td-center" style="font-weight:600;color:var(--muted)">${item.nItem}</td>
+      <td class="desc-cell">
+        <div class="prod-name">${escHtml(item.xProd)}</div>
+        <div class="prod-isbn">${item.cEAN || '—'}</div>
+      </td>
+      <td class="td-center">${badgeHtml}</td>
+      <td class="td-num">${fmtBRL(item.vUnCom)}</td>
+      <td class="td-center">
+        <input type="number" class="td-edit" min="1" step="1" value="${item.qtdCaixa}"
+          data-idx="${idx}" data-field="qtdCaixa"
+          onchange="onFieldChange(this)">
+      </td>
+      <td class="td-num" id="custo-${idx}">${fmtBRL(custoUnt)}</td>
+      <td class="td-num" style="color:var(--muted);font-size:12px">${(item.ipiPct*100).toFixed(2)}%</td>
+      <td class="td-num" style="color:var(--muted);font-size:12px">${(fretePercent*100).toFixed(2)}%</td>
+      <td class="td-num" style="color:var(--muted);font-size:12px">${item.icmsType==='NORMAL'
+        ? ((item.credICMS*100).toFixed(2)+'%')
+        : ((stPercent*100).toFixed(2)+'% ST')}</td>
+      <td class="td-center">
+        <input type="number" class="td-edit" min="1" max="99" step="1" value="${(item.margem*100).toFixed(0)}"
+          data-idx="${idx}" data-field="margem"
+          onchange="onFieldChange(this)">
+      </td>
+      <td class="td-num"><span class="calc-price" id="calc-${idx}">${fmtBRL(preco)}</span></td>
+      <td class="td-num"><span class="rounded-price" id="rounded-${idx}">${fmtBRL(rounded)}</span></td>
+      <td class="td-num">
+        <input type="number" class="td-edit price-final" step="0.01" min="0"
+          value="${item.precoFinal !== null ? item.precoFinal.toFixed(2) : ''}"
+          data-idx="${idx}" data-field="precoFinal"
+          onchange="onFieldChange(this)">
+      </td>
+    </tr>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Descrição / ISBN</th>
+            <th>Regime</th>
+            <th>Vlr. Un. NF</th>
+            <th>Qtd Caixa</th>
+            <th>Custo Unt.</th>
+            <th>IPI %</th>
+            <th>Frete %</th>
+            <th>ICMS/ST %</th>
+            <th>Margem %</th>
+            <th>Preço Calc.</th>
+            <th>Arred. ↑,90</th>
+            <th>Preço Final</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+// ════════════════════════════════════════════════
+// FIELD CHANGE HANDLER
+// ════════════════════════════════════════════════
+function onFieldChange(input) {
+  const idx   = parseInt(input.dataset.idx);
+  const field = input.dataset.field;
+  const val   = parseFloat(input.value);
+
+  // precoFinal: apenas salva o valor digitado manualmente
+  if (field === 'precoFinal') {
+    if (!isNaN(val) && val >= 0) nfItems[idx].precoFinal = val;
+    return;
+  }
+
+  // qtdCaixa e margem: valida e aplica
+  if (field === 'qtdCaixa') {
+    if (isNaN(val) || val <= 0) return;
+    nfItems[idx].qtdCaixa = Math.max(1, Math.round(val));
+  }
+  if (field === 'margem') {
+    if (isNaN(val) || val <= 0 || val >= 100) return;
+    nfItems[idx].margem = val / 100;
+  }
+
+  // Recalcula preço e atualiza todos os campos visuais
+  const preco   = calcPrice(nfItems[idx]);
+  const rounded = applyRounding(preco);
+  nfItems[idx].precoFinal = rounded;
+
+  const custoEl   = document.getElementById('custo-' + idx);
+  const calcEl    = document.getElementById('calc-' + idx);
+  const roundedEl = document.getElementById('rounded-' + idx);
+  const finalInput = document.querySelector(`input[data-idx="${idx}"][data-field="precoFinal"]`);
+
+  if (custoEl)   custoEl.textContent   = fmtBRL(nfItems[idx].vUnCom / nfItems[idx].qtdCaixa);
+  if (calcEl)    calcEl.textContent    = fmtBRL(preco);
+  if (roundedEl) roundedEl.textContent = fmtBRL(rounded);
+  if (finalInput && rounded !== null)  finalInput.value = rounded.toFixed(2);
+}
+
+// ════════════════════════════════════════════════
+// GLOBAL MARGIN
+// ════════════════════════════════════════════════
+function applyGlobalMargin(regime) {
+  const val = parseFloat(document.getElementById('global-margin').value);
+  if (isNaN(val) || val <= 0 || val >= 100) { showToast('⚠️ Margem inválida'); return; }
+  nfItems.forEach(item => {
+    if (!regime || item.icmsType === regime) item.margem = val / 100;
+  });
+  renderTable();
+  const label = regime === 'NORMAL' ? 'itens ICMS Normal'
+              : regime === 'ST'     ? 'itens ICMS ST'
+              : 'todos os itens';
+  showToast(`✅ Margem de ${val}% aplicada a ${label}`);
+}
+
+function setGlobalFromSidebar(pct, regime) {
+  document.getElementById('global-margin').value = pct;
+  applyGlobalMargin(regime);
+}
+
+// ════════════════════════════════════════════════
+// SIDEBAR TABS
+// ════════════════════════════════════════════════
+function switchTab(btn, tab) {
+  document.querySelectorAll('.margin-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-normal').style.display = tab === 'normal' ? '' : 'none';
+  document.getElementById('tab-st').style.display     = tab === 'st'     ? '' : 'none';
+}
+
+// ════════════════════════════════════════════════
+// RESET
+// ════════════════════════════════════════════════
+function resetAll() {
+  nfItems = [];
+  fretePercent = 0;
+  stPercent = 0;
+  xmlInput.value = '';
+  document.getElementById('controls-bar').style.display = 'none';
+  document.getElementById('summary-row').style.display  = 'none';
+  uploadZone.style.display = '';
+  document.getElementById('table-container').innerHTML = `
+    <div id="empty-state">
+      <div class="empty-icon">🏷️</div>
+      <h3>Nenhuma nota carregada</h3>
+      <p>Faça o upload de um XML NF-e para iniciar a precificação</p>
+    </div>`;
+}
+
+// ════════════════════════════════════════════════
+// EXPORT XLS
+// ════════════════════════════════════════════════
+function exportXLS() {
+  if (!nfItems.length) { showToast('⚠️ Nenhum item para exportar'); return; }
+
+  // Sync final prices from inputs before export
+  document.querySelectorAll('input[data-field="precoFinal"]').forEach(inp => {
+    const idx = parseInt(inp.dataset.idx);
+    const val = parseFloat(inp.value);
+    if (!isNaN(val)) nfItems[idx].precoFinal = val;
+  });
+
+  const data = [
+    ['Ordem (nItem)', 'ISBN (cEAN)', 'Descrição (xProd)', 'Qtd por Caixa', 'Margem %', 'Preço Final (R$)']
+  ];
+  nfItems.forEach(item => {
+    data.push([
+      parseInt(item.nItem) || item.nItem,
+      item.cEAN || '',
+      item.xProd || '',
+      item.qtdCaixa,
+      parseFloat((item.margem * 100).toFixed(1)) + '%',
+      item.precoFinal !== null ? parseFloat(item.precoFinal.toFixed(2)) : ''
+    ]);
+  });
+
+  const wb  = XLSX.utils.book_new();
+  const ws  = XLSX.utils.aoa_to_sheet(data);
+
+  // Column widths
+  ws['!cols'] = [
+    { wch: 14 }, { wch: 18 }, { wch: 40 }, { wch: 14 }, { wch: 12 }, { wch: 16 }
+  ];
+
+  // Header style (openpyxl not available in browser, but SheetJS supports basic styles in xlsx-pro; use what we can)
+  XLSX.utils.book_append_sheet(wb, ws, 'Precificação');
+
+  const nfNum = document.getElementById('nf-info').textContent.match(/NF-e\s+(\d+)/);
+  const fname = `Precificacao_NF${nfNum ? nfNum[1] : 'e'}_${new Date().toISOString().slice(0,10)}.xlsx`;
+
+  XLSX.writeFile(wb, fname);
+  showToast('✅ Arquivo exportado: ' + fname);
+}
+
+// ════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>

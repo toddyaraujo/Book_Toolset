@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conferência de Inventário — Nérus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#F2EDE6;--sidebar:#1A1410;--card:#FFFFFF;--accent:#8B0000;--accent2:#2A5C8A;--text:#1A1410;--muted:#7A6E66;--border:#DDD6CE;--ok:#2E7D32;--ok-bg:#E8F5E9;--warn:#E65100;--warn-bg:#FFF3E0;--shadow:0 2px 16px rgba(26,20,16,.10);--r:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+.layout{display:flex;flex:1}
+
+/* SIDEBAR */
+.sidebar{width:240px;min-height:100vh;background:var(--sidebar);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:100}
+.sidebar-logo{padding:32px 24px 24px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar-logo h1{font-family:'Playfair Display',serif;color:#F2EDE6;font-size:17px;line-height:1.3}
+.sidebar-logo span{display:block;font-size:10px;color:rgba(242,237,230,.35);margin-top:4px;letter-spacing:.1em;text-transform:uppercase}
+.sidebar-nav{padding:16px 12px;flex:1}
+.nav-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(242,237,230,.3);padding:8px 12px 6px;font-weight:500}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:8px;cursor:pointer;margin-bottom:2px;transition:all .18s;color:rgba(242,237,230,.55);font-size:14px;border:none;background:transparent;width:100%;text-align:left}
+.nav-item:hover{background:rgba(255,255,255,.06);color:rgba(242,237,230,.85)}
+.nav-item.active{background:var(--accent);color:#fff;font-weight:500}
+.nav-item .icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.sidebar-footer{padding:16px 24px;border-top:1px solid rgba(255,255,255,.06);font-size:11px;color:rgba(242,237,230,.2)}
+
+/* MAIN */
+.main{margin-left:240px;flex:1;padding:40px 48px}
+.page{display:none}.page.active{display:block}
+.page-header{margin-bottom:32px}
+.page-header h2{font-family:'Playfair Display',serif;font-size:28px;margin-bottom:6px}
+.page-header p{color:var(--muted);font-size:14px;line-height:1.6;max-width:640px}
+
+.card{background:var(--card);border-radius:var(--r);padding:28px 32px;box-shadow:var(--shadow);margin-bottom:20px;border:1px solid var(--border)}
+.card-title{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';display:block;width:3px;height:14px;background:var(--accent);border-radius:2px}
+
+/* UPLOAD */
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:#FAFAF8}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:#FDF5F3}
+.upload-zone.loaded{border-color:var(--ok);border-style:solid;background:var(--ok-bg)}
+.upload-zone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{font-size:36px;margin-bottom:12px;display:block}
+.upload-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+.upload-sub{font-size:13px;color:var(--muted)}
+.upload-filename{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ok);margin-top:8px;font-weight:500}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;border:none;transition:all .18s;text-decoration:none}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#6B0000;transform:translateY(-1px)}.btn-primary:disabled{background:#CCC;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:8px 16px;font-size:13px}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.example-row{display:flex;align-items:center;gap:12px;margin-top:12px}
+.example-label{font-size:12px;color:var(--muted)}
+
+/* STATUS */
+.status-box{border-radius:8px;padding:14px 18px;font-size:13px;margin-top:16px;display:none;line-height:1.6}
+.status-box.show{display:block}
+.status-box.info{background:#EEF4FF;color:#2A5C8A;border:1px solid #C5D8EE}
+.status-box.success{background:var(--ok-bg);color:var(--ok);border:1px solid #A5D6A7}
+.status-box.error{background:#FEECEC;color:#B71C1C;border:1px solid #FFCDD2}
+
+/* RESUMO */
+.resumo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin:20px 0}
+.resumo-card{border-radius:10px;padding:18px 16px;text-align:center;border:1px solid var(--border)}
+.resumo-card.conforme{background:var(--ok-bg);border-color:#A5D6A7}
+.resumo-card.nao-conforme{background:var(--warn-bg);border-color:#FFCC80}
+.resumo-card .num{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;line-height:1}
+.resumo-card.conforme .num{color:var(--ok)}
+.resumo-card.nao-conforme .num{color:var(--warn)}
+.resumo-card .label{font-size:12px;color:var(--muted);margin-top:6px;font-weight:500}
+.resumo-card .dig{font-size:11px;font-family:'JetBrains Mono',monospace;margin-top:3px;color:var(--muted)}
+
+/* PARAMS TABLE */
+.params-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+.params-table th{background:#5D0000;color:#fff;padding:9px 12px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.params-table td{padding:9px 12px;text-align:center;border-bottom:1px solid var(--border)}
+.params-table tr:nth-child(even) td{background:#FAFAF8}
+.params-table tr.destaque td{background:#E8F5E9;color:#1B5E20;font-weight:600}
+.params-table .mono{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--accent2)}
+
+/* AVISO */
+.aviso-box{background:#FFF3CD;border:1px solid #FFD54F;border-left:4px solid #F9A825;border-radius:8px;padding:12px 16px;font-size:13px;color:#5D4037;margin:12px 0;line-height:1.6}
+.aviso-box strong{color:#E65100}
+
+/* INSTRUÇÕES */
+.instrucoes-list{list-style:none;counter-reset:step}
+.instrucoes-list li{counter-increment:step;display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--border)}
+.instrucoes-list li:last-child{border-bottom:none}
+.instrucoes-list li::before{content:counter(step);display:flex;align-items:center;justify-content:center;width:28px;height:28px;min-width:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;margin-top:2px}
+.step-title{font-weight:600;font-size:14px;margin-bottom:4px}
+.step-desc{font-size:13px;color:var(--muted);line-height:1.65}
+.step-desc code{font-family:'JetBrains Mono',monospace;background:#F2EDE6;padding:2px 6px;border-radius:4px;font-size:12px;color:var(--accent)}
+
+/* FORMATO */
+.formato-exemplo{font-family:'JetBrains Mono',monospace;background:#1A1410;color:#A5D6A7;padding:16px 20px;border-radius:8px;font-size:12px;line-height:1.9;margin:12px 0}
+.formato-exemplo .dim{color:rgba(165,214,167,.35)}
+.formato-exemplo .hl{color:#FFD54F}
+
+/* PROGRESS */
+.prog-wrap{background:#EEE;border-radius:999px;height:5px;margin-top:12px;overflow:hidden;display:none}
+.prog-wrap.show{display:block}
+.prog-bar{height:100%;background:var(--accent);border-radius:999px;transition:width .3s;width:0%}
+
+/* HELP FOOTER */
+.help-footer{background:var(--sidebar);color:rgba(242,237,230,.45);padding:24px 48px 24px calc(240px + 48px);font-size:12px;line-height:1.8}
+.help-footer h3{color:rgba(242,237,230,.8);font-family:'Playfair Display',serif;font-size:14px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Leitura Livraria</h1>
+    <span>Ferramentas de Gestão</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Inventário</div>
+    <button class="nav-item active" id="nav-processar" onclick="showPage('processar',this)">
+      <span class="icon">📦</span> Processar Arquivo
+    </button>
+    <button class="nav-item" id="nav-parametros" onclick="showPage('parametros',this)">
+      <span class="icon">⚙️</span> Parâmetros Nérus
+    </button>
+    <button class="nav-item" id="nav-instrucoes" onclick="showPage('instrucoes',this)">
+      <span class="icon">📋</span> Instruções
+    </button>
+  </nav>
+  <div class="sidebar-footer">Conferência de Inventário v1.0</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- PROCESSAR -->
+  <div class="page active" id="page-processar">
+    <div class="page-header">
+      <h2>Processar Inventário</h2>
+      <p>Faça upload do arquivo XLSX com os dados da contagem. A ferramenta separa os itens por quantidade de dígitos e gera o arquivo formatado para importação no Nérus.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Arquivo de entrada</div>
+      <div class="upload-zone" id="upload-zone"
+           ondragover="onDrag(event,true)" ondragleave="onDrag(event,false)" ondrop="onDrop(event)">
+        <input type="file" id="file-input" accept=".xlsx,.xls" onchange="onFileSelect(this)">
+        <span class="upload-icon">📂</span>
+        <div class="upload-title">Clique ou arraste o arquivo XLSX aqui</div>
+        <div class="upload-sub">Formato: Código de Barras | Quantidade | Localização (opcional)</div>
+        <div class="upload-sub" style="font-size:12px;margin-top:4px">Sem cabeçalho — dados diretos na primeira linha</div>
+        <div class="upload-filename" id="upload-filename"></div>
+      </div>
+      <div class="example-row">
+        <span class="example-label">Precisa de um modelo?</span>
+        <button class="btn btn-ghost btn-sm" onclick="baixarExemplo()">⬇ Baixar planilha de exemplo</button>
+      </div>
+      <div class="status-box" id="status-upload"></div>
+      <div class="prog-wrap" id="prog-wrap"><div class="prog-bar" id="prog-bar"></div></div>
+    </div>
+
+    <div class="card" id="card-resumo" style="display:none">
+      <div class="card-title">Resumo por grupo</div>
+      <div class="resumo-grid" id="resumo-grid"></div>
+      <div class="status-box show info" id="resumo-info"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="exportar()">⬇ Exportar XLSX para o Nérus</button>
+        <button class="btn btn-ghost" onclick="resetar()">↩ Novo arquivo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARÂMETROS -->
+  <div class="page" id="page-parametros">
+    <div class="page-header">
+      <h2>Parâmetros Nérus</h2>
+      <p>Configurações de importação por quantidade de dígitos. Use esses valores na tela de importação do Nérus para cada grupo exportado.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Coluna inicial e tamanho por grupo</div>
+      <div class="aviso-box"><strong>Atenção:</strong> a coluna inicial do código de barras é sempre <strong>12</strong>. Quantidade e Localização se deslocam conforme o número de dígitos. Configure o Nérus exatamente com os valores abaixo.</div>
+      <table class="params-table">
+        <thead>
+          <tr>
+            <th>Dígitos</th>
+            <th>Col. Ini. Cód. Barras</th>
+            <th>Tam. Cód. Barras</th>
+            <th>Col. Ini. Quantidade</th>
+            <th>Tam. Quantidade</th>
+            <th>Col. Ini. Localização</th>
+            <th>Tam. Localização</th>
+            <th>Obs.</th>
+          </tr>
+        </thead>
+        <tbody id="params-tbody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Parâmetros fixos (todos os grupos)</div>
+      <table class="params-table">
+        <thead><tr><th style="text-align:left">Campo</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr><td style="text-align:left">Atualização</td><td class="mono">1. Estoque Conferido</td></tr>
+          <tr><td style="text-align:left">Atualiza qual Quantidade</td><td class="mono">0. Estoque Atacado</td></tr>
+          <tr><td style="text-align:left">No. da Loja</td><td class="mono">133</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- INSTRUÇÕES -->
+  <div class="page" id="page-instrucoes">
+    <div class="page-header">
+      <h2>Instruções de Uso</h2>
+      <p>Procedimento completo para processar o arquivo de conferência e importar no Nérus.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Formato do arquivo de entrada</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px">O arquivo XLSX deve ter dados diretos, sem linha de cabeçalho, com até 3 colunas:</p>
+      <div class="formato-exemplo">
+<span class="hl">Coluna A</span> <span class="dim">────</span> Código de barras (ISBN / código interno)<br>
+<span class="hl">Coluna B</span> <span class="dim">────</span> Quantidade contada<br>
+<span class="hl">Coluna C</span> <span class="dim">────</span> Localização (opcional — ex: ARM072)<br>
+<br>
+<span class="dim">Exemplos de linhas:</span><br>
+9786555655063  <span class="dim">|</span>  19  <span class="dim">|</span>  ARM072<br>
+9786585930482  <span class="dim">|</span>  22  <span class="dim">|</span>  ARM071<br>
+78930476       <span class="dim">|</span>  23  <span class="dim">|</span>
+      </div>
+      <div class="aviso-box"><strong>Importante:</strong> não inclua linha de cabeçalho. A primeira linha já deve ser um item do inventário. Certifique-se de que a coluna de código de barras está formatada como <strong>texto</strong> no Excel para evitar arredondamento de números longos.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Passo a passo</div>
+      <ol class="instrucoes-list">
+        <li>
+          <div>
+            <div class="step-title">Preparar o arquivo XLSX</div>
+            <div class="step-desc">Monte a planilha de contagem com código de barras na coluna A, quantidade na coluna B e localização na coluna C (opcional). Sem linha de cabeçalho. Se precisar de um modelo, baixe a <strong>planilha de exemplo</strong> disponível na aba Processar Arquivo.</div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div class="step-title">Fazer o upload</div>
+            <div class="step-desc">Na aba <strong>Processar Arquivo</strong>, clique na área de upload ou arraste o XLSX. A ferramenta lê o arquivo, conta os dígitos de cada código e exibe um resumo com a quantidade de itens por grupo.</div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div class="step-title">Verificar o resumo</div>
+            <div class="step-desc">Confira os grupos identificados. Itens com <strong>13 dígitos</strong> são os conformes (padrão ISBN-13). Itens com outras quantidades aparecem como grupos não conformes — cada grupo será exportado em uma aba separada no arquivo de saída.</div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div class="step-title">Exportar o XLSX para o Nérus</div>
+            <div class="step-desc">Clique em <strong>Exportar XLSX para o Nérus</strong>. O arquivo gerado terá uma aba por grupo. Em cada aba: o cabeçalho exibe os parâmetros corretos do Nérus para aquele grupo, e a coluna <code>LINHA FORMATADA</code> já está pronta para importação.</div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div class="step-title">Gerar o arquivo TXT para cada grupo</div>
+            <div class="step-desc">Para cada aba do arquivo exportado: abra no Excel, selecione apenas a coluna <code>LINHA FORMATADA</code> (sem cabeçalho), copie, cole no Bloco de Notas e salve como <code>.txt</code>. Sugestão de nome: <code>inventario_13dig_20260315.txt</code>.</div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div class="step-title">Importar no Nérus</div>
+            <div class="step-desc">No Nérus, acesse o módulo de importação de inventário. Selecione o TXT do grupo e configure os parâmetros conforme indicado no cabeçalho daquela aba — os valores de coluna inicial e tamanho variam por grupo. Parâmetros fixos para todos os grupos: <code>Atualização: 1. Estoque Conferido</code> e <code>Atualiza Quantidade: 0. Estoque Atacado</code>.</div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div class="step-title">Usar a pré-visualização do Nérus</div>
+            <div class="step-desc">Antes de confirmar, clique em <strong>Pré-visualização</strong>. Nenhuma linha deve apresentar erro. Se aparecer <em>"Código de Barras inexistente"</em>, o item não está cadastrado no sistema e deve ser tratado separadamente — verifique o ISBN ou cadastre o título antes de reimportar.</div>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Solução de problemas</div>
+      <table class="params-table">
+        <thead><tr><th style="text-align:left;width:36%">Situação</th><th style="text-align:left">O que fazer</th></tr></thead>
+        <tbody>
+          <tr><td style="text-align:left">Arquivo não carrega</td><td style="text-align:left">Verifique se é .xlsx ou .xls e se não está aberto no Excel.</td></tr>
+          <tr><td style="text-align:left">Código aparece com dígitos errados</td><td style="text-align:left">Formate a coluna A como texto no Excel antes de salvar. Números longos podem ser arredondados automaticamente.</td></tr>
+          <tr><td style="text-align:left">"Código de Barras inexistente" no Nérus</td><td style="text-align:left">O código não está cadastrado. Verifique o ISBN ou cadastre o título antes de reimportar.</td></tr>
+          <tr><td style="text-align:left">Quantidade zerada no Nérus</td><td style="text-align:left">Confirme que os parâmetros de Coluna Inicial e Tamanho da Quantidade estão corretos para o grupo importado.</td></tr>
+          <tr><td style="text-align:left">Localização não aparece no Nérus</td><td style="text-align:left">Verifique os parâmetros de Localização — eles variam conforme a quantidade de dígitos do grupo.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- HELP FOOTER -->
+<div class="help-footer">
+  <h3>Sobre esta ferramenta</h3>
+  <p><strong>O que faz:</strong> Lê um XLSX de contagem de inventário (código de barras, quantidade, localização), separa por quantidade de dígitos e exporta um XLSX com a Linha Formatada correta para cada grupo, pronta para importação no Nérus.</p>
+  <p><strong>Uso rápido:</strong> (1) XLSX sem cabeçalho — col. A: código, col. B: qtd, col. C: localização. (2) Upload na aba Processar. (3) Verifique o resumo e exporte. (4) Copie a coluna LINHA FORMATADA de cada aba, salve como TXT e importe no Nérus com os parâmetros indicados no cabeçalho.</p>
+</div>
+
+<script>
+// ── PARÂMETROS ────────────────────────────────────────────────────────────────
+function calcParam(d) {
+  const colIsbn = 12, tamIsbn = d;
+  const colQtd  = colIsbn + tamIsbn + 1;
+  const colLoc  = colQtd + 6 + 1;
+  return { digitos: d, colIsbn, tamIsbn, colQtd, tamQtd: 6, colLoc, tamLoc: 6 };
+}
+
+// Tabela exibe 7–15; exportação usa qualquer valor calculado dinamicamente
+const PARAMS_TABELA = [];
+for (let d = 7; d <= 15; d++) PARAMS_TABELA.push(calcParam(d));
+
+function renderParamsTable() {
+  document.getElementById('params-tbody').innerHTML = PARAMS_TABELA.map(p => `
+    <tr class="${p.digitos === 13 ? 'destaque' : ''}">
+      <td><strong>${p.digitos}</strong></td>
+      <td class="mono">${p.colIsbn}</td>
+      <td class="mono">${p.tamIsbn}</td>
+      <td class="mono">${p.colQtd}</td>
+      <td class="mono">${p.tamQtd}</td>
+      <td class="mono">${p.colLoc}</td>
+      <td class="mono">${p.tamLoc}</td>
+      <td style="font-size:12px;color:${p.digitos===13?'#2E7D32':'var(--muted)'}">${p.digitos===13?'✓ Padrão ISBN-13':''}</td>
+    </tr>`).join('');
+}
+
+// ── NAVEGAÇÃO ─────────────────────────────────────────────────────────────────
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── ESTADO ────────────────────────────────────────────────────────────────────
+let dadosProcessados = null;
+
+// ── DRAG & DROP ───────────────────────────────────────────────────────────────
+function onDrag(e, over) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.toggle('drag', over);
+}
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  if (e.dataTransfer.files[0]) processarArquivo(e.dataTransfer.files[0]);
+}
+function onFileSelect(input) {
+  if (input.files[0]) processarArquivo(input.files[0]);
+}
+
+// ── PROCESSAR ─────────────────────────────────────────────────────────────────
+function processarArquivo(file) {
+  const statusEl = document.getElementById('status-upload');
+  const progWrap = document.getElementById('prog-wrap');
+  const progBar  = document.getElementById('prog-bar');
+
+  document.getElementById('upload-filename').textContent = file.name;
+  setStatus(statusEl, 'info', '⏳ Lendo arquivo...');
+  progWrap.classList.add('show');
+  progBar.style.width = '20%';
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    progBar.style.width = '60%';
+    try {
+      const wb   = XLSX.read(e.target.result, { type: 'array', raw: false, cellText: true });
+      const ws   = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+
+      progBar.style.width = '85%';
+
+      const grupos = {};
+      let total = 0, ignoradas = 0;
+
+      rows.forEach(row => {
+        // Limpa o código — remove espaços e caracteres não numéricos
+        const isbn = String(row[0] || '').trim().replace(/\s/g, '');
+        const qtd  = String(row[1] || '0').trim();
+        const loc  = String(row[2] || '').trim();
+
+        if (!isbn) { ignoradas++; return; }
+
+        const nDig = isbn.replace(/\D/g, '').length || isbn.length;
+        const isbnLimpo = isbn.replace(/\D/g, '') || isbn;
+
+        if (!grupos[nDig]) grupos[nDig] = [];
+        grupos[nDig].push({ isbn: isbnLimpo, qtd, loc });
+        total++;
+      });
+
+      progBar.style.width = '100%';
+
+      if (total === 0) {
+        setStatus(statusEl, 'error', '❌ Nenhum dado válido encontrado. Verifique o formato do arquivo.');
+        progWrap.classList.remove('show');
+        return;
+      }
+
+      dadosProcessados = grupos;
+      document.getElementById('upload-zone').classList.add('loaded');
+      setStatus(statusEl, 'success',
+        `✅ Arquivo lido com sucesso — ${total.toLocaleString('pt-BR')} itens em ${Object.keys(grupos).length} grupo(s)` +
+        (ignoradas > 0 ? ` · ${ignoradas} linha(s) vazia(s) ignorada(s)` : ''));
+
+      renderResumo(grupos, total);
+      document.getElementById('card-resumo').style.display = 'block';
+      setTimeout(() => progWrap.classList.remove('show'), 700);
+
+    } catch(err) {
+      setStatus(statusEl, 'error', '❌ Erro ao ler o arquivo: ' + err.message);
+      progWrap.classList.remove('show');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── RESUMO ────────────────────────────────────────────────────────────────────
+function renderResumo(grupos, total) {
+  const keys = Object.keys(grupos).map(Number).sort((a,b) => {
+    if (a === 13) return -1; if (b === 13) return 1; return a - b;
+  });
+
+  document.getElementById('resumo-grid').innerHTML = keys.map(d => {
+    const n   = grupos[d].length;
+    const pct = ((n / total) * 100).toFixed(1);
+    const conf = d === 13;
+    return `<div class="resumo-card ${conf ? 'conforme' : 'nao-conforme'}">
+      <div class="num">${n.toLocaleString('pt-BR')}</div>
+      <div class="label">${conf ? '✓ Conformes' : '⚠ Não conformes'}</div>
+      <div class="dig">${d} dígitos · ${pct}%</div>
+    </div>`;
+  }).join('');
+
+  const nNC = keys.filter(d => d !== 13).length;
+  document.getElementById('resumo-info').textContent =
+    `Total: ${total.toLocaleString('pt-BR')} itens · ${keys.length} grupo(s) identificado(s)` +
+    (nNC > 0 ? ` · ${nNC} grupo(s) não conforme(s) — serão exportados em abas separadas` : ' · todos os itens estão conformes');
+}
+
+// ── EXPORTAR ──────────────────────────────────────────────────────────────────
+function exportar() {
+  if (!dadosProcessados) return;
+
+  const wb = XLSX.utils.book_new();
+
+  const keys = Object.keys(dadosProcessados).map(Number).sort((a,b) => {
+    if (a === 13) return -1; if (b === 13) return 1; return a - b;
+  });
+
+  keys.forEach(nDig => {
+    const items = dadosProcessados[nDig];
+    const p     = calcParam(nDig);
+    const conf  = nDig === 13;
+    const nomeAba = conf ? 'Conformes (13 dig.)' : `${nDig} digitos`;
+
+    // Bloco de parâmetros no cabeçalho
+    const cabParam = [
+      [`PARÂMETROS NÉRUS — ${nDig} DÍGITO${nDig===1?'':'S'}` + (conf?' (Padrão ISBN-13)':''), '', '', '', ''],
+      [
+        `Cód. Barras: col. ${p.colIsbn}, tam. ${p.tamIsbn}`,
+        `Quantidade: col. ${p.colQtd}, tam. ${p.tamQtd}`,
+        `Localização: col. ${p.colLoc}, tam. ${p.tamLoc}`,
+        'Atualização: 1. Estoque Conferido',
+        'Atualiza Qtd: 0. Estoque Atacado'
+      ],
+      ['', '', '', '', ''],
+      ['#', 'Código de Barras', 'Quantidade', 'Localização', 'LINHA FORMATADA'],
+    ];
+
+    const linhasDados = items.map((item, i) => {
+      const seq     = String(i + 1).padStart(10, '0');
+      // ISBN com exatamente nDig dígitos — sem zero-fill excessivo
+      const isbnFmt = item.isbn.padStart(nDig, '0').slice(-nDig);
+      const qtdFmt  = String(parseInt(item.qtd) || 0).padStart(6, '0');
+      const linhaFmt = `${seq};${isbnFmt};${qtdFmt}${item.loc ? ';' + item.loc : ''}`;
+      return [i + 1, item.isbn, item.qtd, item.loc, linhaFmt];
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet([...cabParam, ...linhasDados]);
+    ws['!cols'] = [{ wch: 8 }, { wch: 20 }, { wch: 12 }, { wch: 14 }, { wch: 46 }];
+    XLSX.utils.book_append_sheet(wb, ws, nomeAba);
+  });
+
+  const stamp = new Date().toISOString().slice(0,10).replace(/-/g,'');
+  XLSX.writeFile(wb, `inventario_nerus_${stamp}.xlsx`);
+}
+
+// ── EXEMPLO ───────────────────────────────────────────────────────────────────
+function baixarExemplo() {
+  const wb = XLSX.utils.book_new();
+  const rows = [
+    ['9786555655063', 19, 'ARM072'],
+    ['9786585930482', 22, 'ARM071'],
+    ['9788501110121',  2, 'ARM073'],
+    ['9788501110122',  5, ''],
+    ['97885011101',    3, 'ARM074'],
+    ['978850111012',   1, ''],
+    ['78930476',      23, 'ARM075'],
+    ['42117636',       9, ''],
+    ['30102507',     147, 'ARM076'],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 20 }, { wch: 12 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Inventário');
+  XLSX.writeFile(wb, 'exemplo_inventario.xlsx');
+}
+
+// ── RESETAR ───────────────────────────────────────────────────────────────────
+function resetar() {
+  dadosProcessados = null;
+  document.getElementById('upload-zone').classList.remove('loaded');
+  document.getElementById('upload-filename').textContent = '';
+  document.getElementById('file-input').value = '';
+  document.getElementById('card-resumo').style.display = 'none';
+  document.getElementById('resumo-grid').innerHTML = '';
+  const s = document.getElementById('status-upload');
+  s.className = 'status-box'; s.textContent = '';
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function setStatus(el, type, msg) {
+  el.className = 'status-box show ' + type;
+  el.textContent = msg;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderParamsTable();
+</script>
+</body>
+</html>
