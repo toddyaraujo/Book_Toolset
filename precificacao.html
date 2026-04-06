@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Precificação Promocional — Gestão de Livraria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg:#F2EDE6;--sidebar:#1A1410;--card:#FFFFFF;--accent:#B83A22;--accent2:#2A5C8A;
+    --text:#1A1410;--muted:#7A6E66;--border:#DDD6CE;--ok:#2E7D32;--ok-bg:#E8F5E9;
+    --warn:#E65100;--warn-bg:#FFF3E0;--shadow:0 2px 16px rgba(26,20,16,.10);--r:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+
+
+
+
+
+
+
+
+
+
+
+
+
+  .main{flex:1;min-height:100vh;padding:32px 40px;max-width:860px;margin:0 auto}
+
+  .page-header{margin-bottom:32px}
+  .page-header h2{font-family:'Playfair Display',serif;font-size:28px;margin-bottom:6px}
+  .page-header p{color:var(--muted);font-size:14px;line-height:1.6;max-width:620px}
+
+  .card{background:var(--card);border-radius:var(--r);padding:28px 32px;box-shadow:var(--shadow);margin-bottom:20px;border:1px solid var(--border)}
+  .card-title{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+  .card-title::before{content:'';display:block;width:3px;height:14px;background:var(--accent);border-radius:2px}
+
+  .upload-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:24px}
+  .upload-zone{border:2px dashed var(--border);border-radius:10px;padding:24px 20px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:#FAFAF8}
+  .upload-zone:hover{border-color:var(--accent);background:#FDF5F3}
+  .upload-zone.loaded{border-color:var(--ok);border-style:solid;background:var(--ok-bg)}
+  .upload-zone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .upload-icon{font-size:28px;margin-bottom:8px;color:var(--muted);display:block}
+  .upload-name{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+  .upload-label{font-size:13px;color:var(--muted)}
+  .upload-filename{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ok);margin-top:6px;word-break:break-all}
+
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;border:none;transition:all .18s}
+  .btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#9E2F1A;transform:translateY(-1px)}.btn-primary:disabled{background:#CCC;cursor:not-allowed;transform:none}
+  .btn-secondary{background:var(--accent2);color:#fff}.btn-secondary:hover{background:#1E4A72;transform:translateY(-1px)}
+
+  .status-box{border-radius:8px;padding:14px 18px;font-size:13px;margin-top:16px;display:none;line-height:1.6}
+  .status-box.show{display:block}
+  .status-box.info{background:#EEF4FF;color:#2A5C8A;border:1px solid #C5D8EE}
+  .status-box.success{background:var(--ok-bg);color:var(--ok);border:1px solid #A5D6A7}
+  .status-box.error{background:#FEECEC;color:#B71C1C;border:1px solid #FFCDD2}
+  .status-box.processing{background:var(--warn-bg);color:var(--warn);border:1px solid #FFCC80}
+
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:20px 0}
+  .stat-card{background:#FAFAF8;border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center}
+  .stat-value{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500;color:var(--accent);display:block}
+  .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+
+  .rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .rule-item{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:#FAFAF8;border-radius:8px;border:1px solid var(--border);font-size:13px}
+  .rule-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+  .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;letter-spacing:.04em}
+  .tag-lit{background:#FEECEC;color:#B83A22}.tag-tec{background:#EEF4FF;color:#2A5C8A}.tag-juv{background:#F0F7E6;color:#5A7A2A}
+
+  .divider{border:none;border-top:1px solid var(--border);margin:24px 0}
+  .flex-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+
+  /* ── Param controls ── */
+  .param-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:16px}
+  .param-block{background:#FAFAF8;border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+  .param-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .param-label .pval{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--accent);font-weight:700;text-transform:none;letter-spacing:0}
+  .param-input{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:var(--border);outline:none;cursor:pointer;margin-top:4px}
+  .param-input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  .param-input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:none}
+  .weight-warn{font-size:12px;color:#B71C1C;background:#FEECEC;border:1px solid #FFCDD2;border-radius:6px;padding:8px 12px;display:none;margin-top:-8px;margin-bottom:4px}
+  .weight-warn.show{display:block}
+  .toggle-row{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#FAFAF8;border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;user-select:none}
+  .toggle-switch{position:relative;width:40px;height:22px;flex-shrink:0}
+  .toggle-switch input{opacity:0;width:0;height:0;position:absolute}
+  .toggle-track{position:absolute;inset:0;background:var(--border);border-radius:11px;transition:.2s}
+  .toggle-track::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .toggle-switch input:checked+.toggle-track{background:var(--accent)}
+  .toggle-switch input:checked+.toggle-track::before{transform:translateX(18px)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+
+  body{display:block}
+  .topbar{background:var(--sidebar);padding:14px 40px;display:flex;align-items:center;justify-content:space-between}
+  .topbar-brand{font-family:'Playfair Display',serif;color:#F2EDE6;font-size:16px}
+  .topbar-brand em{font-style:normal;font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(242,237,230,.4);margin-left:8px;text-transform:uppercase;letter-spacing:.08em}
+  .topbar-back{font-size:13px;color:rgba(242,237,230,.55);text-decoration:none;display:flex;align-items:center;gap:5px;transition:color .18s}
+  .topbar-back:hover{color:#F2EDE6}
+  .help-section{background:#FAFAF8;border:1px solid var(--border);border-radius:var(--r);padding:24px 28px;margin-top:8px}
+  .help-section h3{font-family:'Playfair Display',serif;font-size:16px;margin-bottom:14px;color:var(--text)}
+  .help-step{display:flex;gap:12px;margin-bottom:10px;font-size:13px;line-height:1.6;color:var(--text)}
+  .help-num{min-width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="topbar-brand">Gestão de Livraria <em>Ferramentas Internas</em></span>
+  <a href="#" class="topbar-back">← Voltar ao Hub</a>
+</div>
+
+<main class="main">
+  <div class="page-header">
+    <h2>🏷️ Precificação Promocional</h2>
+  </div>
+
+  <div class="page-header">
+      <h2>Precificação Promocional</h2>
+      <p>Calcula o preço de promoção de produtos com desconto relevante e estoque próprio mínimo, com regras diferenciadas por grupo.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Upload</div>
+      <div class="upload-grid">
+        <div class="upload-zone" id="zone-estoque-prec">
+          <input type="file" accept=".xlsx,.xls" onchange="handleFile(event,'estoque_prec')">
+          <span class="upload-icon">📦</span>
+          <div class="upload-name">Planilha de Estoque</div>
+          <div class="upload-label">Arquivo com aba "Estoque 133"</div>
+          <div class="upload-filename" id="fname-estoque_prec"></div>
+        </div>
+      </div>
+      <div class="card-title" style="margin-top:8px">Regras de Precificação</div>
+      <div class="rules-grid">
+        <div class="rule-item"><div class="rule-dot" style="background:#7A6E66"></div><div><strong>Base:</strong> Estoque próprio ≥ 5 · Desconto &gt; 55% · Economia &gt; R$ 2,00</div></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#B83A22"></div><div><strong>Saldo:</strong> Desconto ≥ 80% → Custo × 3</div></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#5A7A2A"></div><div><span class="tag tag-juv">Juvenil</span> Desconto ≥ 65% → Custo × 2,5 · Abaixo → Sem promoção</div></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#2A5C8A"></div><div><strong>Demais:</strong> Desconto &gt; 55% → Custo × 2 · Arredondado para X,90</div></div>
+      </div>
+      <hr class="divider">
+      <label class="toggle-row" style="margin-bottom:16px">
+        <div class="toggle-switch">
+          <input type="checkbox" id="toggle-livraria-prec">
+          <div class="toggle-track"></div>
+        </div>
+        <div>
+          <strong>Apenas Livraria</strong>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">Filtra somente Literatura, Juvenil e Técnico/Científico</div>
+        </div>
+      </label>
+      <div class="flex-row">
+        <button class="btn btn-primary" id="btn-prec" onclick="processarPrecificacao()" disabled>⚙️ Gerar Planilha de Preços</button>
+      </div>
+      <div class="status-box" id="status-prec"></div>
+      <div id="stats-prec" style="display:none">
+        <div class="stats-grid" id="stats-prec-grid"></div>
+        <div class="flex-row" style="margin-top:12px">
+          <button class="btn btn-secondary" onclick="downloadPrecificacao()">⬇️ Baixar Resultado (.xlsx)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEVOLUÇÃO -->
+  <div cla
+
+  <div class="help-section"><h3>❓ Como usar</h3><div class="help-step"><div class="help-num">1</div><div>Faça o upload da planilha de Estoque (aba "Estoque 133").</div></div><div class="help-step"><div class="help-num">2</div><div>Ative "Apenas Livraria" se quiser calcular somente os grupos de livros.</div></div><div class="help-step"><div class="help-num">3</div><div>Clique em "Gerar". Produtos sem desconto suficiente ou com estoque próprio abaixo de 5 unidades não são promocionados.</div></div><div class="help-step"><div class="help-num">4</div><div>A coluna "Regra Aplicada" detalha o motivo de cada decisão para facilitar a conferência.</div></div><div class="help-step"><div class="help-num">5</div><div>Preços são arredondados para X,90 e nunca ultrapassam o preço de capa.</div></div></div>
+</main>
+
+<script>
+const files={}, results={};
+
+const files={}, results={};
+
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+const zoneMap={vendas:'zone-vendas',estoque_prec:'zone-estoque-prec',est_atual:'zone-est-atual',
+  est_antigo:'zone-est-antigo',vendas180:'zone-vendas180',analise_atual:'zone-analise-atual',analise_antigo:'zone-analise-antigo'};
+
+function handleFile(event,key){
+  const file=event.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      files[key]={wb,name:file.name};
+      const zone=document.getElementById(zoneMap[key]);
+      zone.classList.add('loaded');
+      zone.querySelector('.upload-icon').textContent='✅';
+      document.getElementById('fname-'+key).textContent=file.name;
+      checkReadyState();
+    }catch(err){alert('Erro ao ler arquivo: '+err.message);}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function checkReadyState(){
+  document.getElementById('btn-pedidos').disabled =!files['vendas'];
+  document.getElementById('btn-prec').disabled    =!files['estoque_prec'];
+  document.getElementById('btn-dev').disabled     =!(files['est_atual']&&files['est_antigo']&&files['vendas180']);
+  document.getElementById('btn-analise').disabled =!(files['analise_atual']&&files['analise_antigo']);
+}
+
+function setStatus(id,msg,type){
+  const el=document.getElementById('status-'+id);
+  el.className='status-box show '+type; el.innerHTML=msg;
+}
+
+function getSheetData(wb,hint){
+  const name=wb.SheetNames.find(n=>n.toLowerCase().includes(hint.toLowerCase()))||wb.SheetNames[0];
+  return XLSX.utils.sheet_to_json(wb.Sheets[name],{defval:0});
+}
+
+function n(v){return parseFloat(v)||0;}
+function fmt90(raw){return Math.ceil(raw)-0.10;}
+
+function buildXlsx(sheets){
+  const wb=XLSX.utils.book_new();
+  sheets.forEach(s=>{
+    const ws=XLSX.utils.json_to_sheet(s.data);
+    if(s.cols)ws['!cols']=s.cols;
+    XLSX.utils.book_append_sheet(wb,ws,s.name);
+  });
+  return wb;
+}
+function downloadWb(wb,fn){XLSX.writeFile(wb,fn);}
+
+function showStats(cid,gid,stats){
+  document.getElementById(cid).style.display='block';
+  document.getElementById(gid).innerHTML=stats.map(s=>
+    `<div class="stat-card"><span class="stat-value">${s.value}</span><div class="stat-label">${s.label}</div></div>`
+  ).join('');
+}
+
+// ── PEDIDOS ──────────────────────────────────────────
+
+function processarPrecificacao(){
+  setStatus('prec','<span class="spinner"></span> Processando...','processing');
+  document.getElementById('btn-prec').disabled=true;
+  setTimeout(()=>{
+    try{
+      const somenteLivrariaPrec=document.getElementById('toggle-livraria-prec').checked;
+      const gruposLivraria=['L.LITERATURA/INTERESSE GERAL','L.TECNICOS/CIENTIFICOS','L.JUVENIL'];
+      let data=getSheetData(files['estoque_prec'].wb,'estoque');
+      if(somenteLivrariaPrec) data=data.filter(row=>gruposLivraria.includes(String(row['Grupo']||'')));
+      const regras={};
+      const result=data.map(row=>{
+        const precoCapa=n(row['Preco Capa']),precoCusto=n(row['Preco Custo']),estoquePropr=n(row['Estoque Próprio']);
+        const grupo=String(row['Grupo']||'');
+        const desconto=precoCapa>0?(precoCapa-precoCusto)/precoCapa:0;
+        let precoPromo='Sem Promoção',regra='';
+        if(estoquePropr<5)                              {regra='Estoque próprio insuficiente (< 5 un)';}
+        else if(desconto<=0.55)                         {regra='Desconto insuficiente (≤ 55%)';}
+        else if(grupo==='L.JUVENIL'&&desconto<0.65)     {regra='Juvenil sem desconto mínimo (< 65%)';}
+        else{
+          let mult,regraBase;
+          if(desconto>=0.80)                            {mult=3;  regraBase='Saldo: Custo × 3 (desconto ≥ 80%)';}
+          else if(grupo==='L.JUVENIL'&&desconto>=0.65)  {mult=2.5;regraBase='Juvenil: Custo × 2,5 (desconto ≥ 65%)';}
+          else                                          {mult=2;  regraBase='Promoção: Custo × 2 (desconto > 55%)';}
+          const precoFinal=Math.min(fmt90(precoCusto*mult),precoCapa);
+          if((precoCapa-precoFinal)<=2){regra='Desconto irrisório para o cliente (≤ R$ 2,00)';}
+          else{precoPromo='R$ '+precoFinal.toFixed(2).replace('.',',');regra=regraBase;}
+        }
+        regras[regra]=(regras[regra]||0)+1;
+        return{'ISBN':row['ISBN'],'Descrição':row['Descrição'],'Editora':row['Editora'],'Autor':row['Autor'],'Grupo':row['Grupo'],
+          'Preco Capa':precoCapa,'Preco Custo':precoCusto,'Estoque Total':n(row['Estoque Total']),
+          'Qtd. Consignada':n(row['Qtd. Consignada']),'Estoque Próprio':estoquePropr,
+          '% Desconto':(Math.round(desconto*1000)/10)+'%','Preço Promocional':precoPromo,'Regra Aplicada':regra};
+      });
+      results.precWb=buildXlsx([{name:'Precificação',data:result,cols:[18,40,22,22,28,12,12,12,14,14,12,16,38].map(w=>({wch:w}))}]);
+      const comPromo=result.filter(r=>r['Preço Promocional']!=='Sem Promoção').length;
+      showStats('stats-prec','stats-prec-grid',[
+        {value:result.length.toLocaleString('pt-BR'),label:'Produtos analisados'},
+        {value:comPromo.toLocaleString('pt-BR'),label:'Com promoção'},
+        {value:(regras['Saldo: Custo × 3 (desconto ≥ 80%)']||0).toLocaleString('pt-BR'),label:'Saldo (×3)'},
+        {value:(regras['Juvenil: Custo × 2,5 (desconto ≥ 65%)']||0).toLocaleString('pt-BR'),label:'Juvenil (×2,5)'},
+        {value:(regras['Promoção: Custo × 2 (desconto > 55%)']||0).toLocaleString('pt-BR'),label:'Promoção (×2)'},
+        {value:(result.length-comPromo).toLocaleString('pt-BR'),label:'Sem promoção'},
+      ]);
+      setStatus('prec',`✅ Concluído! ${result.length.toLocaleString('pt-BR')} produtos processados.`,'success');
+    }catch(err){setStatus('prec','❌ Erro: '+err.message+'<br><small>Verifique se o arquivo possui uma aba de estoque.</small>','error');}
+    document.getElementById('btn-prec').disabled=false;
+  },50);
+}
+function downloadPrecificacao(){if(results.precWb)downloadWb(results.precWb,'Precificacao_Promocional.xlsx');}
+</script>
+</body>
+</html>
